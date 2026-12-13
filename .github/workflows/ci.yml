@@ -229,6 +229,25 @@ jobs:
           done
 
   # ----------------------------------------------------------------------
+  # Known vulnerabilities in what the core module imports (2026-12-11 audit,
+  # hygiene gap 1). govulncheck is pinned by tools/govulncheck/go.mod, not
+  # installed with @latest, so a run is reproducible.
+  # ----------------------------------------------------------------------
+  vulns:
+    name: govulncheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          check-latest: true
+      - name: govulncheck
+        run: |
+          set -euo pipefail
+          "$(go -C tools/govulncheck tool -n golang.org/x/vuln/cmd/govulncheck)" ./...
+
+  # ----------------------------------------------------------------------
   # fat32demo — the real-image harness. It imports the fat32 driver, so it is
   # its own module, keeping the core module free of any driver dependency.
   #
