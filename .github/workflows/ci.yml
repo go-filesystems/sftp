@@ -248,6 +248,30 @@ jobs:
           "$(go -C tools/govulncheck tool -n golang.org/x/vuln/cmd/govulncheck)" ./...
 
   # ----------------------------------------------------------------------
+  # Every go.mod here, nested ones included, must load and be tidy. A raise of
+  # a root requirement leaves fat32demo (which replaces the root) stale, and
+  # the other jobs do not see it: they pass -mod=mod, which repairs go.mod in
+  # the runner and carries on. The fleet's vulnerability sweep loads the module
+  # as committed and reports it UNREAD.
+  # ----------------------------------------------------------------------
+  tidy:
+    name: modules tidy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Not go-version-file: modtidy v0.266.0 needs go >= 1.27.5, above this
+      # module's own go directive, and setup-go pins GOTOOLCHAIN=local.
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+      - name: go mod tidy -diff, every module
+        run: |
+          set -euo pipefail
+          go install github.com/go-fleettools/fleettools/cmd/modtidy@v0.266.0
+          "$(go env GOPATH)/bin/modtidy" .
+
+  # ----------------------------------------------------------------------
   # fat32demo — the real-image harness. It imports the fat32 driver, so it is
   # its own module, keeping the core module free of any driver dependency.
   #
